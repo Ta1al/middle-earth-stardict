@@ -8,7 +8,7 @@ Checks:
   3. every offset/size lands inside .dict
   4. a list of known headwords resolves through a binary search
 
-Usage:  python3 verify.py [dir-with-ifo]
+Usage:  python3 verify.py [dir] [base-name]
 """
 import os
 import struct
@@ -58,7 +58,8 @@ def load(base):
 
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else "."
-    base = os.path.join(d, "middle-earth")
+    name = sys.argv[2] if len(sys.argv) > 2 else "middle-earth"
+    base = os.path.join(d, name)
     ifo, words, offsets, sizes, data = load(base)
     ok = True
 

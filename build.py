@@ -397,6 +397,67 @@ def repair_wikitext():
     print(f"reparsed {fixed} articles", flush=True)
 
 
+SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“'(\[ÆØÅÉ])")
+SPOIL_RE = re.compile(
+    r"\b(?:died|dies|death|killed|slain|slays|slaying|destroyed|destroys|destruction|"
+    r"defeated|betrayed|betrayal|murdered|executed|perished|fell at|was slain|"
+    r"tortured|corrupted|revealed|turns out|ultimately|eventually|in the end|"
+    r"doomed|wounded|mortally|beheaded|drowned|burned to death)\b",
+    re.I,
+)
+
+
+def brief(text, keep_sentences=2):
+    """Spoiler-light entry: identification first, then only sentences that
+    do not narrate an outcome. Used for the -brief edition."""
+    sents = [s.strip() for s in SENT_RE.split(text.replace("\n", " ")) if s.strip()]
+    if not sents:
+        return text
+    out = [sents[0]]
+    for s in sents[1:]:
+        if len(out) >= keep_sentences:
+            break
+        if SPOIL_RE.search(s):
+            continue
+        out.append(s)
+    return " ".join(out)
+
+
+def write_stardict(name, entries, bookname, description):
+    pairs = sorted(entries.items(), key=lambda kv: stardict_sort_key(kv[0]))
+    dict_path = os.path.join(OUT, name + ".dict")
+    idx_path = os.path.join(OUT, name + ".idx")
+    ifo_path = os.path.join(OUT, name + ".ifo")
+
+    idx = bytearray()
+    offset = 0
+    with open(dict_path, "wb") as df:
+        for word, body in pairs:
+            payload = body.encode("utf-8")
+            df.write(payload)
+            wb = word.encode("utf-8")
+            idx += wb + b"\x00" + struct.pack(">II", offset, len(payload))
+            offset += len(payload)
+    with open(idx_path, "wb") as f:
+        f.write(idx)
+
+    ifo = (
+        "StarDict's dict ifo file\n"
+        "version=2.4.2\n"
+        f"wordcount={len(pairs)}\n"
+        f"idxfilesize={len(idx)}\n"
+        f"bookname={bookname}\n"
+        "sametypesequence=m\n"
+        f"description={description}\n"
+        "date=2026.12.11\n"
+    )
+    with open(ifo_path, "w", encoding="utf-8") as f:
+        f.write(ifo)
+
+    for p in (ifo_path, idx_path, dict_path):
+        print(f"{os.path.basename(p):<28} {os.path.getsize(p):>10,} bytes", flush=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     if "--reparse" in sys.argv:
@@ -435,41 +496,22 @@ def main():
 
     print(f"kept {kept} articles -> {len(entries)} headwords ({alias_count} redirect aliases)", flush=True)
 
-    pairs = sorted(entries.items(), key=lambda kv: stardict_sort_key(kv[0]))
-
-    dict_path = os.path.join(OUT, "middle-earth.dict")
-    idx_path = os.path.join(OUT, "middle-earth.idx")
-    ifo_path = os.path.join(OUT, "middle-earth.ifo")
-
-    idx = bytearray()
-    offset = 0
-    with open(dict_path, "wb") as df:
-        for word, body in pairs:
-            payload = body.encode("utf-8")
-            df.write(payload)
-            wb = word.encode("utf-8")
-            idx += wb + b"\x00" + struct.pack(">II", offset, len(payload))
-            offset += len(payload)
-    with open(idx_path, "wb") as f:
-        f.write(idx)
-
-    ifo = (
-        "StarDict's dict ifo file\n"
-        "version=2.4.2\n"
-        f"wordcount={len(pairs)}\n"
-        f"idxfilesize={len(idx)}\n"
-        "bookname=Middle-earth Encyclopedia\n"
-        "sametypesequence=m\n"
-        "description=Names, places, peoples and things of Tolkien's legendarium. "
-        "Lead sections from Tolkien Gateway (https://tolkiengateway.net), CC BY-SA 3.0. "
-        "Built for personal offline reading.\n"
-        "date=2026.12.11\n"
+    write_stardict(
+        "middle-earth", entries, "Middle-earth Encyclopedia",
+        "Names, places, peoples and things of Tolkien's legendarium. "
+        "Lead sections from Tolkien Gateway (https://tolkiengateway.net), "
+        "CC BY-SA 4.0. Contains plot spoilers.",
     )
-    with open(ifo_path, "w", encoding="utf-8") as f:
-        f.write(ifo)
 
-    for p in (ifo_path, idx_path, dict_path):
-        print(f"{os.path.basename(p):<24} {os.path.getsize(p):>10,} bytes", flush=True)
+    if "--brief" in sys.argv:
+        brief_entries = {w: brief(t) for w, t in entries.items()}
+        write_stardict(
+            "middle-earth-brief", brief_entries,
+            "Middle-earth Encyclopedia (brief)",
+            "Spoiler-light abridgement: identification only, outcome sentences "
+            "removed. Derived from Tolkien Gateway (https://tolkiengateway.net), "
+            "CC BY-SA 4.0. Not guaranteed spoiler-free.",
+        )
 
 
 if __name__ == "__main__":

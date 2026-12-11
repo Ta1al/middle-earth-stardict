@@ -35,12 +35,39 @@ Installing in KOReader
 
        /mnt/us/koreader/data/dict/tolkien/
 
-2. Copy `middle-earth.ifo`, `middle-earth.idx` and `middle-earth.dict` into it.
+2. Copy `middle-earth.ifo`, `middle-earth.idx` and `middle-earth.dict` into it
+   — or the `middle-earth-brief.*` trio instead, if you want the spoiler-light
+   edition. Do not install both.
 3. Restart KOReader so it rescans the dictionary folder.
 4. **Settings → Dictionary** — "Middle-earth Encyclopedia" appears in the list.
    Tick it. It can be enabled alongside WordNet or any other dictionary; KOReader
    shows results from every enabled one.
 5. In a book, **long-press a word** to look it up.
+
+Two editions
+------------
+
+Continuity errors are annoying; spoilers are worse. If you are on a first
+read, take the **brief** edition:
+
+| Files | What it is |
+|---|---|
+| `middle-earth-brief.*` | Identification only. Sentences that narrate an outcome (died, destroyed, betrayed, eventually…) are dropped. 3.2 MB. |
+| `middle-earth.*` | The full lead paragraphs. 6.0 MB. Better for re-reads and reference. |
+
+The brief build removes the outcome sentence from 1,085 entries, taking the
+count of entries containing explicit outcome wording from 10% to 0.8%.
+
+**It is not guaranteed spoiler-free.** Some entries state a fate in their very
+first sentence, which is also the only thing that identifies the subject
+(`Théoden … ruling for 39 years, from T.A. 2980 until his death`). The Fictionary
+project solves this properly by curating per-book snapshots; this build does
+not. If a name is adjacent to a plot point you have not reached, the full
+edition will ruin it.
+
+Install only one edition at a time — KOReader shows matches from every enabled
+dictionary, so enabling both gives you the spoiler-free entry and the spoiler
+in the same popup.
 
 Look up multi-word names by selecting across the words (KOReader supports
 dragging the selection handles). Unaccented spellings are included too, so
@@ -58,6 +85,7 @@ Rebuilding
 ----------
 
     python3 build.py            # scrape Tolkien Gateway and rebuild
+    python3 build.py --brief    # ... plus the spoiler-light edition
     python3 build.py --build-only
 
 Only needs Python 3 and network access. The scrape takes roughly 25 minutes
