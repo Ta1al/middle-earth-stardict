@@ -1,0 +1,4 @@
+raw.jsonl
+fetch.log
+__pycache__/
+*.tar.bz2
